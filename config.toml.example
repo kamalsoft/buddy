@@ -1,0 +1,23 @@
+# OpenJarvis configuration template for Buddy.
+# Copy to ~/.openjarvis/config.toml (your user) and to /root/.openjarvis/config.toml
+# (the systemd service runs as root). Then: chmod 600 on both copies.
+#
+# Masked values (#) are placeholders. Never write a real key into this file.
+
+[engine]
+default = "cloud"
+
+[intelligence]
+default_model = "gemini-3.5-flash-lite"
+
+[agent]
+default_agent = "simple"
+
+# The Gemini key is read from the GEMINI_API_KEY environment variable (set in .env),
+# not from this file. Value below is a mask only:
+# api_key = "########################################"
+
+[tools]
+# Review before going live. shell_exec gives the model shell access on the host,
+# and /alexa has no authentication. Recommended minimum: remove shell_exec and file_read.
+enabled = ["code_interpreter", "web_search", "file_read", "shell_exec"]
