@@ -2,7 +2,7 @@ import asyncio
 import logging
 import os
 from typing import Dict, List
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from openjarvis import Jarvis
 
 logging.basicConfig(level=logging.INFO)
@@ -12,6 +12,7 @@ app = FastAPI()
 jarvis_client = Jarvis()
 
 ASSISTANT_NAME = os.getenv("ASSISTANT_NAME", "Buddy").strip()
+ALEXA_SKILL_ID = os.getenv("ALEXA_SKILL_ID", "").strip()
 
 SESSION_LAST_REPLY: Dict[str, str] = {}
 SESSION_CONCISE: Dict[str, bool] = {}
@@ -90,12 +91,37 @@ async def health_check():
     }
 
 
+def _dig(data: object, *keys: str) -> object:
+    """Walk nested dicts safely; returns None if any level is missing or not a dict."""
+    for key in keys:
+        if not isinstance(data, dict):
+            return None
+        data = data.get(key)
+    return data
+
+
 @app.post("/alexa")
 async def handle_alexa(request: Request):
-    body = await request.json()
-    req = body.get("request", {})
+    try:
+        body = await request.json()
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Request body must be JSON.")
+    if not isinstance(body, dict):
+        raise HTTPException(status_code=400, detail="Request body must be a JSON object.")
+
+    # Reject requests meant for a different skill. Set ALEXA_SKILL_ID in .env to enable.
+    if ALEXA_SKILL_ID:
+        app_id = _dig(body, "context", "System", "application", "applicationId") or _dig(
+            body, "session", "application", "applicationId"
+        )
+        if app_id != ALEXA_SKILL_ID:
+            raise HTTPException(status_code=403, detail="Unknown skill.")
+
+    req = body.get("request")
+    if not isinstance(req, dict):
+        return alexa_response("I didn't catch that. Say ask followed by your question.")
     req_type = req.get("type", "")
-    session_id = body.get("session", {}).get("sessionId", "default-session")
+    session_id = _dig(body, "session", "sessionId") or "default-session"
 
     if req_type == "LaunchRequest":
         SESSION_CONCISE.setdefault(session_id, True)
@@ -115,7 +141,7 @@ async def handle_alexa(request: Request):
             return alexa_response("Say ask followed by any question, or say repeat, reset chat, status, or stop.")
 
         if intent_name == "AskJarvisIntent":
-            user_query = intent.get("slots", {}).get("query", {}).get("value", "").strip()
+            user_query = str(_dig(intent, "slots", "query", "value") or "").strip()
             logger.info("AskJarvisIntent received query=%r", user_query)
             if not user_query:
                 return alexa_response("I didn't catch that. Say ask followed by your question.")

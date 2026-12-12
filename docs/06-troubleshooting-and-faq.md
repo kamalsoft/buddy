@@ -332,7 +332,7 @@ It works, but it's not the cleanest choice. The `User=` option in issue 4 runs i
 
 Read this before you rely on Buddy for anything sensitive.
 
-- **`/alexa` is not authenticated.** The bridge doesn't check Alexa's request signature or the skill ID. Anyone who learns the public URL can send requests. Each one can run a Gemini call, which costs quota.
+- **`/alexa` is only partly authenticated.** Set `ALEXA_SKILL_ID` in `.env`, and the bridge rejects requests from other skills (HTTP 403). It does not yet check Alexa's request signature, so a caller who knows the skill ID and the URL can still send requests. Each one can run a Gemini call, which costs quota.
 - **The model may have tools enabled.** If `shell_exec` is in `[tools]`, a request that reaches the model could drive shell commands on the host. Remove it unless you need it.
 - **Keys stay out of files.** Real keys belong only in `.env` (`chmod 600`) and `~/.openjarvis/config.toml`. Never write a real `AIza...`, `AQ...` or `ibk_...` value into docs or `.env.example`.
 

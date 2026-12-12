@@ -70,7 +70,7 @@ These are gaps in the current deployment, with the status the owner needs to dec
 
 | # | Control | Current state | Required action | Owner decision |
 |---|---|---|---|---|
-| S1 | Alexa request verification | Not implemented. The bridge doesn't check the Alexa signature or skill ID. | Add signature and `applicationId` checks to `/alexa`, or accept the risk in writing. | `<pending>` |
+| S1 | Alexa request verification | Partly done. Set `ALEXA_SKILL_ID` to reject requests from other skills (HTTP 403). Malformed requests return 400. Certificate and signature checks are not implemented. | Set `ALEXA_SKILL_ID` in `.env`. Add signature verification as a separate, reviewed change, or accept the risk in writing. | `<pending>` |
 | S2 | Access to model tools | `[tools]` includes `shell_exec` and `file_read` | Remove `shell_exec` (and `file_read` if not needed) from `config.toml`, on both the user and root copies | `<pending>` |
 | S3 | Secrets at rest | `.env` and `config.toml` are `chmod 600`. `.env` is git-ignored. | Keep. Re-check permissions after each copy. | Accepted |
 | S4 | Secrets in documentation | No live keys, endpoints or sandbox IDs are in the docs. Placeholders are used. | Keep. Scan before each commit. | Accepted |
